@@ -851,6 +851,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1705220287}
+  - component: {fileID: 1705220288}
   m_Layer: 0
   m_Name: PlayerSpawner
   m_TagString: Untagged
@@ -873,6 +874,41 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1705220288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1705220286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46dd03d7e60d9ed43a36143cfd384684, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSpawner
+  selectionManager: {fileID: 1527769123}
+  characterPrefabs:
+  - {fileID: 659151846651074967, guid: c4c544cf4223fd640ae8150c90ccf685, type: 3}
+  - {fileID: 659151846651074967, guid: b5689ff8bb4be4346825411a8195d140, type: 3}
+  - {fileID: 659151846651074967, guid: 8896c7a5a22597a4fb1387cd728e27d8, type: 3}
+  - {fileID: 659151846651074967, guid: e92aac7dbccdee741821e296d5290571, type: 3}
+  - {fileID: 659151846651074967, guid: 3f1b59b9f05223c428ef6b293097b996, type: 3}
+  - {fileID: 659151846651074967, guid: c393b18f1d7c2a24f9823004f93908d9, type: 3}
+  - {fileID: 659151846651074967, guid: 4804ab0080f0fd54e9f4c491ba87e63b, type: 3}
+  - {fileID: 659151846651074967, guid: 7987fa3fb040cfd43a284acf0992a169, type: 3}
+  - {fileID: 659151846651074967, guid: 9a1d34ac25cedda4c8bc48359b4b5574, type: 3}
+  - {fileID: 659151846651074967, guid: 093e0d4f07ad0fc468b39c19ba4a2bf7, type: 3}
+  spawnPoints:
+  - {fileID: 831881894}
+  - {fileID: 2129992035}
+  - {fileID: 1494209808}
+  - {fileID: 2131954165}
+  - {fileID: 673932797}
+  - {fileID: 2114661079}
+  - {fileID: 762411361}
+  - {fileID: 152821388}
+  - {fileID: 1887751758}
+  - {fileID: 1704380392}
 --- !u!1 &1882000353
 GameObject:
   m_ObjectHideFlags: 0
