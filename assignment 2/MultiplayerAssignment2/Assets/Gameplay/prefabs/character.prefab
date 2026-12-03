@@ -127,6 +127,7 @@ GameObject:
   - component: {fileID: 957371993443602799}
   - component: {fileID: 6325649638771190296}
   - component: {fileID: 3107716859486350950}
+  - component: {fileID: -2836577570799959628}
   m_Layer: 0
   m_Name: character
   m_TagString: Player
@@ -250,6 +251,7 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 6325649638771190296}
   - {fileID: 3107716859486350950}
+  - {fileID: -2836577570799959628}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &6325649638771190296
 MonoBehaviour:
@@ -305,3 +307,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCharacter
   characterId: 0
+--- !u!114 &-2836577570799959628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9126203935113102433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a15f341800da63345b1fc3665a46ed97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
+  moveSpeed: 5
+  rotationSpeed: 720
