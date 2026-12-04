@@ -12,6 +12,7 @@ public class PlayerSpawner : MonoBehaviour
     [SerializeField]
     private Transform[] spawnPoints;
 
+    private bool gameplayInputBlocked;
     public NetworkObject LocalPlayerObject
     {
         get;
@@ -65,8 +66,47 @@ public class PlayerSpawner : MonoBehaviour
             return;
         }
 
+        LocalPlayerObject.GetComponent<PlayerCharacter>().SetGameplayInputBlocked(gameplayInputBlocked);
+
         runner.SetPlayerObject(runner.LocalPlayer, LocalPlayerObject);
 
         Debug.Log($"Local player spawned character {characterId} " + $"at spawn point {spawnPointIndex}.");
+    }
+
+    public void SetGameplayInputBlocked(bool blocked)
+    {
+        gameplayInputBlocked = blocked;
+
+        if (LocalPlayerObject == null || !LocalPlayerObject.IsValid) return;
+
+        PlayerCharacter character = LocalPlayerObject.GetComponent<PlayerCharacter>();
+
+        character.SetGameplayInputBlocked(blocked);
+    }
+
+    public bool TryGetCharacterInfo(int characterId, out string characterName, out Color characterColor)
+    {
+        characterName = string.Empty;
+        characterColor = Color.white;
+
+        if (characterId < 0 || characterId >= characterPrefabs.Length)
+        {
+            return false;
+        }
+
+        NetworkObject prefab = characterPrefabs[characterId];
+
+        if (prefab == null)
+            return false;
+
+        if (!prefab.TryGetComponent<PlayerCharacter>(out PlayerCharacter character))
+        {
+            return false;
+        }
+
+        characterName = character.CharacterName;
+        characterColor = character.CharacterColor;
+
+        return true;
     }
 }

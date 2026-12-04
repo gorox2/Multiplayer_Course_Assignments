@@ -10,6 +10,11 @@ public class CharacterSelectionTestUI : MonoBehaviour
     [SerializeField, Range(1f, 4f)]
     private float uiScale = 2.5f;
 
+    [SerializeField]
+    private PlayerSpawner playerSpawner;
+
+    private bool blockGameplayInput;
+
     private string statusMessage = "Select an available character.";
 
     private bool allowTakenRequests;
@@ -58,6 +63,15 @@ public class CharacterSelectionTestUI : MonoBehaviour
         GUILayout.Space(10);
 
         allowTakenRequests = GUILayout.Toggle(allowTakenRequests,"Allow occupied requests (testing)");
+
+        bool newBlockState = GUILayout.Toggle(blockGameplayInput, "Block gameplay input (testing)");
+
+        if (newBlockState != blockGameplayInput)
+        {
+            blockGameplayInput = newBlockState;
+
+            playerSpawner.SetGameplayInputBlocked(blockGameplayInput);
+        }
 
         for (int i = 0;i < CharacterSelectionManager.CHARACTER_COUNT;i++)
         {

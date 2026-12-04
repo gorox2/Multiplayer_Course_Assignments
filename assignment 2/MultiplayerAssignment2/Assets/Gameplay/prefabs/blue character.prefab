@@ -56,6 +56,10 @@ PrefabInstance:
       propertyPath: characterId
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3107716859486350950, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
+      propertyPath: characterName
+      value: Blue
+      objectReference: {fileID: 0}
     - target: {fileID: 5788896770308024041, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

@@ -310,6 +310,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a100b570fdb3e7419ade962d660c9cd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCharacter
+  characterName: 
+  characterRenderer: {fileID: 5788896770308024041}
   characterId: 0
 --- !u!114 &-2836577570799959628
 MonoBehaviour:
@@ -323,6 +325,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a15f341800da63345b1fc3665a46ed97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
+  playerCharacter: {fileID: 3107716859486350950}
   moveSpeed: 7
   rotationSpeed: 800
   controller: {fileID: -8575274495577648398}
@@ -338,6 +341,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31cab97102a670a4b9cadf37f3253c13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerObjectSpawner
+  playerCharacter: {fileID: 3107716859486350950}
   cubePrefab: {fileID: 7324553105806144627, guid: ccff336afb1f2e14684f16e2586febb0, type: 3}
   spawnDistance: 2
   maxObjects: 10

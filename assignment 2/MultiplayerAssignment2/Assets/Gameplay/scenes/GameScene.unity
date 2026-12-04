@@ -294,6 +294,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterSelectionTestUI
   selectionManager: {fileID: 1527769123}
   uiScale: 2.5
+  playerSpawner: {fileID: 1705220288}
 --- !u!4 &262360882
 Transform:
   m_ObjectHideFlags: 0

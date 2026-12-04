@@ -6,6 +6,8 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : NetworkBehaviour
 {
+    [SerializeField] private PlayerCharacter playerCharacter;
+
     [Header("Movement Settings")]
 
     [SerializeField]
@@ -21,6 +23,9 @@ public class PlayerMovement : NetworkBehaviour
     public override void FixedUpdateNetwork()
     {
         if (!Object.HasStateAuthority)
+            return;
+
+        if (playerCharacter.IsGameplayInputBlocked)
             return;
 
         Vector3 movement = GetMovementInput();

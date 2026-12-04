@@ -6,6 +6,8 @@ using UnityEngine.InputSystem;
 
 public class PlayerObjectSpawner : NetworkBehaviour
 {
+    [SerializeField] private PlayerCharacter playerCharacter;
+
     [Header("Object Settings")]
 
     [SerializeField]
@@ -27,7 +29,7 @@ public class PlayerObjectSpawner : NetworkBehaviour
         if (Object == null || !Object.HasStateAuthority)
             return;
 
-        if (!Application.isFocused)
+        if (!Application.isFocused || playerCharacter.IsGameplayInputBlocked)
         {
             spawnRequested = false;
             despawnRequested = false;
@@ -51,7 +53,7 @@ public class PlayerObjectSpawner : NetworkBehaviour
         if (!Object.HasStateAuthority)
             return;
 
-        if (!Application.isFocused)
+        if (!Application.isFocused || playerCharacter.IsGameplayInputBlocked)
         {
             spawnRequested = false;
             despawnRequested = false;
