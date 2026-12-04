@@ -3,6 +3,7 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : NetworkBehaviour
 {
     [Header("Movement Settings")]
@@ -12,6 +13,10 @@ public class PlayerMovement : NetworkBehaviour
 
     [SerializeField]
     private float rotationSpeed = 720f;
+
+    [SerializeField]
+    private CharacterController controller;
+
 
     public override void FixedUpdateNetwork()
     {
@@ -53,13 +58,13 @@ public class PlayerMovement : NetworkBehaviour
 
     private void Move(Vector3 movement)
     {
-        transform.position += movement * moveSpeed * Runner.DeltaTime;
+        controller.Move(movement * moveSpeed * Runner.DeltaTime);
     }
 
     private void Rotate(Vector3 movement)
     {
         Quaternion targetRotation = Quaternion.LookRotation(movement);
 
-        transform.rotation = Quaternion.RotateTowards(transform.rotation,targetRotation,rotationSpeed * Runner.DeltaTime);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * Runner.DeltaTime);
     }
 }

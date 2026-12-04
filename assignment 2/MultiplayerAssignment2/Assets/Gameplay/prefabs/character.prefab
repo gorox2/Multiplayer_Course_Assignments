@@ -123,11 +123,12 @@ GameObject:
   - component: {fileID: 2084509069053239020}
   - component: {fileID: 8593049481086629180}
   - component: {fileID: 5788896770308024041}
-  - component: {fileID: 7028059701483575831}
+  - component: {fileID: -8575274495577648398}
   - component: {fileID: 957371993443602799}
   - component: {fileID: 6325649638771190296}
   - component: {fileID: 3107716859486350950}
   - component: {fileID: -2836577570799959628}
+  - component: {fileID: -4487827030227528307}
   m_Layer: 0
   m_Name: character
   m_TagString: Player
@@ -208,8 +209,8 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &7028059701483575831
-CapsuleCollider:
+--- !u!143 &-8575274495577648398
+CharacterController:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -223,13 +224,15 @@ CapsuleCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
+  serializedVersion: 3
   m_Height: 2
-  m_Direction: 1
+  m_Radius: 0.5
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &957371993443602799
 MonoBehaviour:
@@ -252,6 +255,7 @@ MonoBehaviour:
   - {fileID: 6325649638771190296}
   - {fileID: 3107716859486350950}
   - {fileID: -2836577570799959628}
+  - {fileID: -4487827030227528307}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &6325649638771190296
 MonoBehaviour:
@@ -319,5 +323,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a15f341800da63345b1fc3665a46ed97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 5
-  rotationSpeed: 720
+  moveSpeed: 7
+  rotationSpeed: 800
+  controller: {fileID: -8575274495577648398}
+--- !u!114 &-4487827030227528307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9126203935113102433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31cab97102a670a4b9cadf37f3253c13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerObjectSpawner
+  cubePrefab: {fileID: 7324553105806144627, guid: ccff336afb1f2e14684f16e2586febb0, type: 3}
+  spawnDistance: 2
+  maxObjects: 10

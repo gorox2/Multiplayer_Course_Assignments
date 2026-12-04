@@ -14,12 +14,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 957371993443602799, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
       propertyPath: NetworkedBehaviours.Array.size
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 957371993443602799, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
       propertyPath: 'NetworkedBehaviours.Array.data[2]'
       value: 
       objectReference: {fileID: 6687546824566491468}
+    - target: {fileID: 957371993443602799, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[3]'
+      value: 
+      objectReference: {fileID: 5031799284846517621}
     - target: {fileID: 2084509069053239020, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -77,6 +81,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
+--- !u!114 &5031799284846517621 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: -4487827030227528307, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
+  m_PrefabInstance: {fileID: 318774662264981752}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31cab97102a670a4b9cadf37f3253c13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerObjectSpawner
 --- !u!114 &6687546824566491468 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: -2836577570799959628, guid: 5142362c42f3f9a47b371130e2137438, type: 3}
