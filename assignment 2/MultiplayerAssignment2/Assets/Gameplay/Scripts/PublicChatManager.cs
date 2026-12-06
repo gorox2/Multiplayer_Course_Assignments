@@ -7,15 +7,13 @@ public class PublicChatManager : NetworkBehaviour
 {
     public const int MAX_MESSAGE_LENGTH = 200;
 
-    [SerializeField]
-    private GameSessionManager sessionManager;
-
-    [SerializeField]
-    private CharacterSelectionManager selectionManager;
+    [SerializeField] private GameSessionManager sessionManager;
+    [SerializeField] private CharacterSelectionManager selectionManager;
 
     public bool IsReady { get; private set; }
 
-    public event Action<PlayerRef, string> OnMessageReceived;
+    public event Action<PlayerRef, PlayerRef, int, string>
+        OnMessageReceived;
 
     public override void Spawned()
     {
@@ -28,7 +26,7 @@ public class PublicChatManager : NetworkBehaviour
         IsReady = false;
     }
 
-    public bool SendMessage(string message)
+    public bool SendMessage(string message, PlayerRef recipient)
     {
         if (!IsReady ||
             !sessionManager.IsReady ||
@@ -47,14 +45,44 @@ public class PublicChatManager : NetworkBehaviour
         if (message.Length > MAX_MESSAGE_LENGTH)
             return false;
 
-        RPC_RequestMessage(message);
+        if (recipient != PlayerRef.None &&
+            !IsValidRecipient(recipient))
+        {
+            return false;
+        }
+
+        RPC_RequestMessage(message, recipient);
 
         return true;
     }
 
+    public bool IsValidRecipient(PlayerRef player)
+    {
+        return IsReady &&
+            selectionManager.IsReady &&
+            player != PlayerRef.None &&
+            Runner.ActivePlayers.Contains(player) &&
+            selectionManager.GetSelectedCharacter(player) != -1;
+    }
+
+    public PlayerRef[] GetAvailableRecipients()
+    {
+        if (!IsReady || !selectionManager.IsReady)
+            return Array.Empty<PlayerRef>();
+
+        return Runner.ActivePlayers
+            .Where(player =>
+                player != Runner.LocalPlayer &&
+                IsValidRecipient(player))
+            .OrderBy(player => player.PlayerId)
+            .ToArray();
+    }
+
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     private void RPC_RequestMessage(
-        string message, RpcInfo info = default)
+        string message,
+        PlayerRef recipient,
+        RpcInfo info = default)
     {
         if (!sessionManager.IsReady ||
             sessionManager.IsGameEnded ||
@@ -65,14 +93,11 @@ public class PublicChatManager : NetworkBehaviour
 
         PlayerRef sender = info.Source;
 
-        if (sender == PlayerRef.None ||
-            !Runner.ActivePlayers.Contains(sender))
-        {
+        if (!IsValidRecipient(sender))
             return;
-        }
 
-        if (selectionManager.GetSelectedCharacter(sender) == -1)
-            return;
+        int characterId =
+            selectionManager.GetSelectedCharacter(sender);
 
         if (string.IsNullOrWhiteSpace(message))
             return;
@@ -82,13 +107,48 @@ public class PublicChatManager : NetworkBehaviour
         if (message.Length > MAX_MESSAGE_LENGTH)
             return;
 
-        RPC_BroadcastMessage(sender, message);
+        if (recipient == PlayerRef.None)
+        {
+            RPC_BroadcastMessage(
+                sender, characterId, message);
+        }
+        else
+        {
+            if (!IsValidRecipient(recipient) ||
+                recipient == sender)
+            {
+                return;
+            }
+
+            RPC_PrivateMessage(
+                recipient, sender, recipient,
+                characterId, message);
+
+            RPC_PrivateMessage(
+                sender, sender, recipient,
+                characterId, message);
+        }
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_BroadcastMessage(
-        PlayerRef sender, string message)
+        PlayerRef sender,
+        int characterId,
+        string message)
     {
-        OnMessageReceived?.Invoke(sender, message);
+        OnMessageReceived?.Invoke(
+            sender, PlayerRef.None, characterId, message);
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_PrivateMessage(
+        [RpcTarget] PlayerRef target,
+        PlayerRef sender,
+        PlayerRef recipient,
+        int characterId,
+        string message)
+    {
+        OnMessageReceived?.Invoke(
+            sender, recipient, characterId, message);
     }
 }

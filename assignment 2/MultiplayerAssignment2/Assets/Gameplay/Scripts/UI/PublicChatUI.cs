@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Fusion;
 using TMPro;
 using UnityEngine;
@@ -15,13 +17,24 @@ public class PublicChatUI : MonoBehaviour
     [SerializeField] private ScrollRect messageScrollView;
     [SerializeField] private Transform messageContent;
     [SerializeField] private TMP_Text messagePrefab;
+    [SerializeField] private TMP_Dropdown recipientDropdown;
 
     private bool inputBlocked;
+
+    private readonly List<PlayerRef> recipients =
+        new List<PlayerRef>();
 
     private void Awake()
     {
         messageInputField.characterLimit =
             PublicChatManager.MAX_MESSAGE_LENGTH;
+
+        recipients.Add(PlayerRef.None);
+
+        recipientDropdown.ClearOptions();
+
+        recipientDropdown.AddOptions(
+            new List<string> { "Everyone" });
 
         chatPanel.SetActive(false);
     }
@@ -50,15 +63,22 @@ public class PublicChatUI : MonoBehaviour
     {
         RefreshVisibility();
 
-        bool canSend = chatPanel.activeSelf &&
-                       chatManager.IsReady;
+        if (chatPanel.activeSelf)
+            RefreshRecipients();
 
-        sendButton.interactable = canSend &&
-            !string.IsNullOrWhiteSpace(messageInputField.text);
+        bool canSend =
+            chatPanel.activeSelf &&
+            chatManager.IsReady;
+
+        sendButton.interactable =
+            canSend &&
+            !string.IsNullOrWhiteSpace(
+                messageInputField.text);
 
         SetInputBlocked(
-            chatPanel.activeSelf && messageInputField.isFocused
-        );
+            chatPanel.activeSelf &&
+            (messageInputField.isFocused ||
+             recipientDropdown.IsExpanded));
     }
 
     private void RefreshVisibility()
@@ -76,10 +96,68 @@ public class PublicChatUI : MonoBehaviour
         if (!shouldShow)
         {
             messageInputField.DeactivateInputField();
+            recipientDropdown.Hide();
+
             SetInputBlocked(false);
         }
 
         chatPanel.SetActive(shouldShow);
+    }
+
+    private void RefreshRecipients()
+    {
+        List<PlayerRef> updatedRecipients =
+            new List<PlayerRef> { PlayerRef.None };
+
+        updatedRecipients.AddRange(
+            chatManager.GetAvailableRecipients());
+
+        if (recipients.SequenceEqual(updatedRecipients))
+            return;
+
+        PlayerRef selectedRecipient =
+            GetSelectedRecipient();
+
+        recipientDropdown.Hide();
+
+        recipients.Clear();
+        recipients.AddRange(updatedRecipients);
+
+        List<string> options =
+            new List<string> { "Everyone" };
+
+        for (int i = 1; i < recipients.Count; i++)
+        {
+            options.Add(
+                $"Player {recipients[i].PlayerId}");
+        }
+
+        recipientDropdown.ClearOptions();
+        recipientDropdown.AddOptions(options);
+
+        int selectedIndex =
+            recipients.IndexOf(selectedRecipient);
+
+        if (selectedIndex < 0)
+        {
+            messageInputField.text = string.Empty;
+            selectedIndex = 0;
+        }
+
+        recipientDropdown.SetValueWithoutNotify(
+            selectedIndex);
+
+        recipientDropdown.RefreshShownValue();
+    }
+
+    private PlayerRef GetSelectedRecipient()
+    {
+        int index = recipientDropdown.value;
+
+        if (index < 0 || index >= recipients.Count)
+            return PlayerRef.None;
+
+        return recipients[index];
     }
 
     private void SetInputBlocked(bool blocked)
@@ -104,15 +182,21 @@ public class PublicChatUI : MonoBehaviour
 
         string message = messageInputField.text.Trim();
 
-        if (!chatManager.SendMessage(message))
+        PlayerRef recipient =
+            GetSelectedRecipient();
+
+        if (!chatManager.SendMessage(message, recipient))
             return;
 
         messageInputField.text = string.Empty;
-
         messageInputField.DeactivateInputField();
     }
 
-    private void DisplayMessage(PlayerRef sender, string message)
+    private void DisplayMessage(
+        PlayerRef sender,
+        PlayerRef recipient,
+        int characterId,
+        string message)
     {
         if (sessionManager.IsGameEnded)
             return;
@@ -122,14 +206,37 @@ public class PublicChatUI : MonoBehaviour
 
         newMessage.richText = false;
 
-        newMessage.text =
-            $"Player {sender.PlayerId}: {message}";
+        PlayerRef localPlayer =
+            chatManager.Runner.LocalPlayer;
+
+        if (recipient == PlayerRef.None)
+        {
+            newMessage.text =
+                $"Player {sender.PlayerId}: {message}";
+        }
+        else if (sender == localPlayer)
+        {
+            newMessage.text =
+                $"[Private to Player {recipient.PlayerId}]: {message}";
+        }
+        else
+        {
+            newMessage.text =
+                $"[Private from Player {sender.PlayerId}]: {message}";
+        }
+
+        if (playerSpawner.TryGetCharacterInfo(
+            characterId,
+            out string characterName,
+            out Color characterColor))
+        {
+            newMessage.color = characterColor;
+        }
 
         Canvas.ForceUpdateCanvases();
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(
-            messageContent as RectTransform
-        );
+            messageContent as RectTransform);
 
         messageScrollView.verticalNormalizedPosition = 0f;
     }
