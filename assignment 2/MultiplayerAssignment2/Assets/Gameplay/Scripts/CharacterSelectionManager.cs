@@ -9,6 +9,8 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
 {
     public const int CHARACTER_COUNT = 10;
 
+    [SerializeField] private GameSessionManager sessionManager;
+
     [Networked, Capacity(CHARACTER_COUNT)]
     [OnChangedRender(nameof(HandleAvailabilityChanged))]
     private NetworkArray<PlayerRef> characterOwners => default;
@@ -23,6 +25,7 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
     public event Action OnAvailabilityChanged;
 
     #region spawn/despawn
+
     public override void Spawned()
     {
         IsReady = true;
@@ -71,7 +74,8 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
     public PlayerRef GetCharacterOwner(int characterId)
     {
         if (!IsReady)
-            throw new InvalidOperationException("CharacterSelectionManager is not ready." );
+            throw new InvalidOperationException(
+                "CharacterSelectionManager is not ready.");
 
         if (!IsValidCharacterId(characterId))
             throw new ArgumentOutOfRangeException(nameof(characterId));
@@ -98,6 +102,9 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
         if (!IsReady)
             return;
 
+        if (!sessionManager.IsReady || sessionManager.IsGameEnded)
+            return;
+
         if (IsRequestPending)
             return;
 
@@ -112,71 +119,107 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
     #region RPCs
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_RequestCharacter(int characterId,RpcInfo info = default)
+    private void RPC_RequestCharacter(int characterId, RpcInfo info = default)
     {
         if (!Object.HasStateAuthority)
             return;
 
         PlayerRef requestingPlayer = info.Source;
 
-        if (requestingPlayer == PlayerRef.None || !Runner.ActivePlayers.Contains(requestingPlayer))
+        if (requestingPlayer == PlayerRef.None ||
+            !Runner.ActivePlayers.Contains(requestingPlayer))
             return;
+
+        if (!sessionManager.IsReady || sessionManager.IsGameEnded)
+        {
+            RPC_CharacterRejected(
+                requestingPlayer,
+                characterId,
+                "Character selection is closed.");
+
+            return;
+        }
 
         if (!IsValidCharacterId(characterId))
         {
-            RPC_CharacterRejected(requestingPlayer,characterId,"Invalid character ID.");
+            RPC_CharacterRejected(
+                requestingPlayer,
+                characterId,
+                "Invalid character ID.");
 
             return;
         }
 
         if (GetSelectedCharacter(requestingPlayer) != -1)
         {
-            RPC_CharacterRejected(requestingPlayer,characterId,"You already selected a character.");
+            RPC_CharacterRejected(
+                requestingPlayer,
+                characterId,
+                "You already selected a character.");
 
             return;
         }
 
         if (!IsCharacterAvailable(characterId))
         {
-            RPC_CharacterRejected(requestingPlayer,characterId,"This character is already taken." );
+            RPC_CharacterRejected(
+                requestingPlayer,
+                characterId,
+                "This character is already taken.");
 
             return;
         }
 
-        characterOwners.Set(characterId,requestingPlayer );
+        characterOwners.Set(characterId, requestingPlayer);
 
         int spawnPointIndex = characterId;
 
-        Debug.Log($"Player {requestingPlayer.PlayerId} " + $"reserved character {characterId}.");
+        Debug.Log(
+            $"Player {requestingPlayer.PlayerId} " +
+            $"reserved character {characterId}.");
 
-        RPC_CharacterApproved(requestingPlayer,characterId,spawnPointIndex);
+        RPC_CharacterApproved(
+            requestingPlayer,
+            characterId,
+            spawnPointIndex);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RPC_CharacterApproved([RpcTarget] PlayerRef targetPlayer,int characterId,int spawnPointIndex)
+    private void RPC_CharacterApproved(
+        [RpcTarget] PlayerRef targetPlayer,
+        int characterId,
+        int spawnPointIndex)
     {
         IsRequestPending = false;
         ApprovedCharacterId = characterId;
 
-        Debug.Log($"Character {characterId} approved. " + $"Spawn point: {spawnPointIndex}." );
+        Debug.Log(
+            $"Character {characterId} approved. " +
+            $"Spawn point: {spawnPointIndex}.");
 
-        OnSelectionApproved?.Invoke(characterId,spawnPointIndex);
+        OnSelectionApproved?.Invoke(characterId, spawnPointIndex);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-    private void RPC_CharacterRejected([RpcTarget] PlayerRef targetPlayer,int characterId,string reason)
+    private void RPC_CharacterRejected(
+        [RpcTarget] PlayerRef targetPlayer,
+        int characterId,
+        string reason)
     {
         IsRequestPending = false;
 
-        Debug.LogWarning($"Character {characterId} rejected: {reason}");
+        Debug.LogWarning(
+            $"Character {characterId} rejected: {reason}");
 
-        OnSelectionRejected?.Invoke(characterId,reason);
+        OnSelectionRejected?.Invoke(characterId, reason);
     }
+
     #endregion
 
     private void ReleaseDisconnectedCharacters()
     {
-        HashSet<PlayerRef> activePlayers = new HashSet<PlayerRef>(Runner.ActivePlayers);
+        HashSet<PlayerRef> activePlayers =
+            new HashSet<PlayerRef>(Runner.ActivePlayers);
 
         for (int i = 0; i < CHARACTER_COUNT; i++)
         {
@@ -199,9 +242,11 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
         if (characterId == -1)
             return;
 
-        characterOwners.Set(characterId,PlayerRef.None);
+        characterOwners.Set(characterId, PlayerRef.None);
 
-        Debug.Log($"Character {characterId} released. " + $"Player {player.PlayerId} disconnected.");
+        Debug.Log(
+            $"Character {characterId} released. " +
+            $"Player {player.PlayerId} disconnected.");
     }
 
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
@@ -211,83 +256,108 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
 
         ReleaseCharacter(player);
     }
+
     public void StateAuthorityChanged()
     {
         if (!IsReady)
             return;
 
-        Debug.Log($"Selection Manager authority changed. " + $"New owner: {Object.StateAuthority}, " + $"Local authority: {Object.HasStateAuthority}");
+        Debug.Log(
+            $"Selection Manager authority changed. " +
+            $"New owner: {Object.StateAuthority}, " +
+            $"Local authority: {Object.HasStateAuthority}");
 
         if (!Object.HasStateAuthority)
             return;
 
         ReleaseDisconnectedCharacters();
     }
+
     #region unused callbacks
-    public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player)
-    {
-       
-    }
 
-    public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player)
-    {
-        
-    }
-
-    public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
-    {
-        
-    }
-
-
-    public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
-    {
-        
-    }
-
-    public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
-    {
-        
-    }
-
-    public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)
+    public void OnObjectExitAOI(
+        NetworkRunner runner, NetworkObject obj, PlayerRef player)
     {
     }
 
-    public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason)
+    public void OnObjectEnterAOI(
+        NetworkRunner runner, NetworkObject obj, PlayerRef player)
     {
     }
 
-    public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data)
+    public void OnPlayerJoined(
+        NetworkRunner runner, PlayerRef player)
     {
     }
 
-    public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress)
+    public void OnShutdown(
+        NetworkRunner runner, ShutdownReason shutdownReason)
     {
     }
 
-    public void OnInput(NetworkRunner runner, NetworkInput input)
+    public void OnDisconnectedFromServer(
+        NetworkRunner runner, NetDisconnectReason reason)
     {
     }
 
-    public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input)
+    public void OnConnectRequest(
+        NetworkRunner runner,
+        NetworkRunnerCallbackArgs.ConnectRequest request,
+        byte[] token)
     {
-        
+    }
+
+    public void OnConnectFailed(
+        NetworkRunner runner,
+        NetAddress remoteAddress,
+        NetConnectFailedReason reason)
+    {
+    }
+
+    public void OnReliableDataReceived(
+        NetworkRunner runner,
+        PlayerRef player,
+        ReliableKey key,
+        ReadOnlySpan<byte> data)
+    {
+    }
+
+    public void OnReliableDataProgress(
+        NetworkRunner runner,
+        PlayerRef player,
+        ReliableKey key,
+        float progress)
+    {
+    }
+
+    public void OnInput(
+        NetworkRunner runner, NetworkInput input)
+    {
+    }
+
+    public void OnInputMissing(
+        NetworkRunner runner,
+        PlayerRef player,
+        NetworkInput input)
+    {
     }
 
     public void OnConnectedToServer(NetworkRunner runner)
     {
     }
 
-    public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList)
+    public void OnSessionListUpdated(
+        NetworkRunner runner, List<SessionInfo> sessionList)
     {
     }
 
-    public void OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data)
+    public void OnCustomAuthenticationResponse(
+        NetworkRunner runner, Dictionary<string, object> data)
     {
     }
 
-    public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken)
+    public void OnHostMigration(
+        NetworkRunner runner, HostMigrationToken hostMigrationToken)
     {
     }
 
@@ -298,5 +368,6 @@ public class CharacterSelectionManager : NetworkBehaviour, INetworkRunnerCallbac
     public void OnSceneLoadStart(NetworkRunner runner)
     {
     }
+
     #endregion
 }

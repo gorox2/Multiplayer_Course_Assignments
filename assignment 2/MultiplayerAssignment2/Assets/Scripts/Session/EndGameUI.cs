@@ -1,4 +1,3 @@
-
 using System;
 using Fusion;
 using UnityEngine;
@@ -14,7 +13,7 @@ public class EndGameUI : MonoBehaviour
     [SerializeField] private Button endGameButton;
     [SerializeField] private GameObject endGamePanel;
     [SerializeField] private Button returnToMenuButton;
-    [SerializeField] private GameObject characterSelectionTestUI;
+    [SerializeField] private GameObject characterSelectionPanel;
 
     private bool isLeaving;
 
@@ -43,9 +42,11 @@ public class EndGameUI : MonoBehaviour
 
         returnToMenuButton.interactable = !isLeaving;
 
-        if (gameEnded && characterSelectionTestUI != null) characterSelectionTestUI.SetActive(false);
+        if (gameEnded && characterSelectionPanel != null)
+            characterSelectionPanel.SetActive(false);
 
-        if (gameEnded) BlockGameplayInput();
+        if (gameEnded)
+            BlockGameplayInput();
     }
 
     public void EndGame()
@@ -80,13 +81,16 @@ public class EndGameUI : MonoBehaviour
             }
         }
     }
+
     private void BlockGameplayInput()
     {
         PlayerCharacter[] characters = FindObjectsByType<PlayerCharacter>();
 
         foreach (PlayerCharacter character in characters)
         {
-            if (character.Object != null && character.Runner == sessionManager.Runner && character.Object.HasStateAuthority)
+            if (character.Object != null &&
+                character.Runner == sessionManager.Runner &&
+                character.Object.HasStateAuthority)
             {
                 character.SetGameplayInputBlocked(true);
             }

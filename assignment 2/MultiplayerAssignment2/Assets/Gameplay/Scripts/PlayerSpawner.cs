@@ -7,12 +7,16 @@ public class PlayerSpawner : MonoBehaviour
     private CharacterSelectionManager selectionManager;
 
     [SerializeField]
+    private GameSessionManager sessionManager;
+
+    [SerializeField]
     private NetworkObject[] characterPrefabs;
 
     [SerializeField]
     private Transform[] spawnPoints;
 
     private bool gameplayInputBlocked;
+
     public NetworkObject LocalPlayerObject
     {
         get;
@@ -22,15 +26,20 @@ public class PlayerSpawner : MonoBehaviour
     private void OnEnable()
     {
         selectionManager.OnSelectionApproved += SpawnPlayer;
+        sessionManager.OnSessionChanged += RefreshGameplayInput;
     }
 
     private void OnDisable()
     {
         selectionManager.OnSelectionApproved -= SpawnPlayer;
+        sessionManager.OnSessionChanged -= RefreshGameplayInput;
     }
 
     private void SpawnPlayer(int characterId, int spawnPointIndex)
     {
+        if (!sessionManager.IsReady || sessionManager.IsGameEnded)
+            return;
+
         if (LocalPlayerObject != null)
             return;
 
@@ -58,7 +67,11 @@ public class PlayerSpawner : MonoBehaviour
             return;
         }
 
-        LocalPlayerObject = runner.Spawn(prefab, spawnPoint.position, spawnPoint.rotation);
+        LocalPlayerObject = runner.Spawn(
+            prefab,
+            spawnPoint.position,
+            spawnPoint.rotation
+        );
 
         if (LocalPlayerObject == null)
         {
@@ -66,25 +79,40 @@ public class PlayerSpawner : MonoBehaviour
             return;
         }
 
-        LocalPlayerObject.GetComponent<PlayerCharacter>().SetGameplayInputBlocked(gameplayInputBlocked);
+        RefreshGameplayInput();
 
         runner.SetPlayerObject(runner.LocalPlayer, LocalPlayerObject);
 
-        Debug.Log($"Local player spawned character {characterId} " + $"at spawn point {spawnPointIndex}.");
+        Debug.Log($"Local player spawned character {characterId} " +
+                  $"at spawn point {spawnPointIndex}.");
     }
 
     public void SetGameplayInputBlocked(bool blocked)
     {
         gameplayInputBlocked = blocked;
 
-        if (LocalPlayerObject == null || !LocalPlayerObject.IsValid) return;
-
-        PlayerCharacter character = LocalPlayerObject.GetComponent<PlayerCharacter>();
-
-        character.SetGameplayInputBlocked(blocked);
+        RefreshGameplayInput();
     }
 
-    public bool TryGetCharacterInfo(int characterId, out string characterName, out Color characterColor)
+    private void RefreshGameplayInput()
+    {
+        if (LocalPlayerObject == null || !LocalPlayerObject.IsValid)
+            return;
+
+        PlayerCharacter character =
+            LocalPlayerObject.GetComponent<PlayerCharacter>();
+
+        bool shouldBlock = gameplayInputBlocked ||
+                           !sessionManager.IsReady ||
+                           sessionManager.IsGameEnded;
+
+        character.SetGameplayInputBlocked(shouldBlock);
+    }
+
+    public bool TryGetCharacterInfo(
+        int characterId,
+        out string characterName,
+        out Color characterColor)
     {
         characterName = string.Empty;
         characterColor = Color.white;
@@ -99,7 +127,8 @@ public class PlayerSpawner : MonoBehaviour
         if (prefab == null)
             return false;
 
-        if (!prefab.TryGetComponent<PlayerCharacter>(out PlayerCharacter character))
+        if (!prefab.TryGetComponent<PlayerCharacter>(
+            out PlayerCharacter character))
         {
             return false;
         }

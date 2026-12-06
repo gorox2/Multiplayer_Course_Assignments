@@ -1,4 +1,3 @@
-
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -7,6 +6,7 @@ public class CharacterSelectionUI : MonoBehaviour
 {
     [SerializeField] private CharacterSelectionManager selectionManager;
     [SerializeField] private PlayerSpawner playerSpawner;
+    [SerializeField] private GameSessionManager sessionManager;
 
     [SerializeField] private GameObject selectionPanel;
     [SerializeField] private TMP_Text statusText;
@@ -42,6 +42,7 @@ public class CharacterSelectionUI : MonoBehaviour
         selectionManager.OnAvailabilityChanged += RefreshButtons;
         selectionManager.OnSelectionApproved += HandleApproval;
         selectionManager.OnSelectionRejected += HandleRejection;
+        sessionManager.OnSessionChanged += HandleSessionChanged;
 
         for (int i = 0; i < characterButtons.Length; i++)
         {
@@ -49,7 +50,8 @@ public class CharacterSelectionUI : MonoBehaviour
                 .AddListener(clickActions[i]);
         }
 
-        if (selectionManager.ApprovedCharacterId != -1)
+        if (sessionManager.IsGameEnded ||
+            selectionManager.ApprovedCharacterId != -1)
         {
             selectionPanel.SetActive(false);
         }
@@ -57,7 +59,8 @@ public class CharacterSelectionUI : MonoBehaviour
         {
             selectionPanel.SetActive(true);
 
-            statusText.text = selectionManager.IsReady
+            statusText.text =
+                selectionManager.IsReady && sessionManager.IsReady
                 ? "Choose an available character"
                 : "Waiting for connection...";
         }
@@ -70,6 +73,7 @@ public class CharacterSelectionUI : MonoBehaviour
         selectionManager.OnAvailabilityChanged -= RefreshButtons;
         selectionManager.OnSelectionApproved -= HandleApproval;
         selectionManager.OnSelectionRejected -= HandleRejection;
+        sessionManager.OnSessionChanged -= HandleSessionChanged;
 
         for (int i = 0; i < characterButtons.Length; i++)
         {
@@ -78,9 +82,26 @@ public class CharacterSelectionUI : MonoBehaviour
         }
     }
 
+    private void HandleSessionChanged()
+    {
+        if (sessionManager.IsGameEnded)
+        {
+            selectionPanel.SetActive(false);
+            return;
+        }
+
+        RefreshButtons();
+    }
+
     private void RefreshButtons()
     {
-        if (!selectionManager.IsReady)
+        if (sessionManager.IsGameEnded)
+        {
+            selectionPanel.SetActive(false);
+            return;
+        }
+
+        if (!selectionManager.IsReady || !sessionManager.IsReady)
         {
             foreach (CharacterButtonUI characterButton in characterButtons)
             {
@@ -109,7 +130,9 @@ public class CharacterSelectionUI : MonoBehaviour
 
     private void SelectCharacter(int characterId)
     {
-        if (!selectionManager.IsReady ||
+        if (!sessionManager.IsReady ||
+            sessionManager.IsGameEnded ||
+            !selectionManager.IsReady ||
             selectionManager.IsRequestPending ||
             selectionManager.ApprovedCharacterId != -1 ||
             !selectionManager.IsCharacterAvailable(characterId))
@@ -131,6 +154,12 @@ public class CharacterSelectionUI : MonoBehaviour
 
     private void HandleRejection(int characterId, string reason)
     {
+        if (sessionManager.IsGameEnded)
+        {
+            selectionPanel.SetActive(false);
+            return;
+        }
+
         statusText.text = reason;
 
         RefreshButtons();
