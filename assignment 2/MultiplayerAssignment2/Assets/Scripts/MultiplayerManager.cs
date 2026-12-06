@@ -7,11 +7,14 @@ using Fusion.Sockets;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
 {
     [Header("Networking")]
-    [SerializeField] private NetworkRunner runner;
+    [SerializeField] private NetworkSessionManager sessionManager;
+
+    private NetworkRunner runner => sessionManager.Runner;
 
     [Header("Panels")]
     [SerializeField] private GameObject mainMenuPanel;
@@ -41,6 +44,9 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private Transform playerListContent;
     [SerializeField] private Button leaveRoomButton;
 
+    private const string WAITING_ROOM_SCENE = "WaitingRoom";
+    private NetworkRunner callbackRunner;
+
     private bool busy = false;
     private string currentLobbyName;
 
@@ -67,13 +73,10 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
         lobbyStatusText.text = "Connecting...";
 
         // Create a new runner if the previous one was shut down.
-        if (runner == null)
-        {
-            GameObject runnerObject = new GameObject("NetworkRunner");
-            runner = runnerObject.AddComponent<NetworkRunner>();
-        }
+        sessionManager.GetOrCreateRunner();
 
-        runner.AddCallbacks(this);
+        callbackRunner = runner;
+        callbackRunner.AddCallbacks(this);
 
         try
         {
@@ -143,9 +146,9 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
-        if (!int.TryParse(maxPlayersInput.text, out int maxPlayers) || maxPlayers < 1)
+        if (!int.TryParse(maxPlayersInput.text, out int maxPlayers) || maxPlayers < 1 || maxPlayers > NetworkSessionManager.MAX_PLAYERS)
         {
-            lobbyRoomStatusText.text = "Invalid player count.";
+            lobbyRoomStatusText.text = "Enter a player count between 1 and 10.";
             return;
         }
 
@@ -171,7 +174,8 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             GameMode = GameMode.Shared,
             SessionName = roomName,
-            CustomLobbyName = currentLobbyName
+            CustomLobbyName = currentLobbyName,
+            SceneManager = runner.GetComponent<NetworkSceneManagerDefault>()
         };
 
         if (createRoom) args.PlayerCount = maxPlayers;
@@ -182,14 +186,16 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             var result = await runner.StartGame(args);
 
+            if (this == null || sessionManager == null) return;
+
             if (result.Ok && runner != null)
             {
-                lobbyPanel.SetActive(false);
-                roomPanel.SetActive(true);
-
-                RefreshPlayerList(runner);
-
                 Debug.Log("Entered room: " + roomName);
+
+                if (runner.IsSceneAuthority)
+                {
+                    _ = runner.LoadScene(WAITING_ROOM_SCENE,LoadSceneMode.Single);
+                }
             }
             else
             {
@@ -198,10 +204,12 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
         }
         catch (Exception ex)
         {
+            if (this == null || sessionManager == null) return;
             Debug.LogWarning(ex.Message);
             await ReturnToMenu("Could not enter room.");
         }
 
+        if (this != null && sessionManager != null)
         SetBusy(false);
     }
 
@@ -280,7 +288,7 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
             }
         }
 
-        runner = null;
+        sessionManager.ClearRunner();
         ShowMainMenu(message);
     }
 
@@ -290,7 +298,7 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
         if (source != runner)
             return;
 
-        runner = null;
+        sessionManager.ClearRunner();
 
         if (!busy)
         {
@@ -377,4 +385,10 @@ public class MultiplayerManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnReliableDataReceived(NetworkRunner source,PlayerRef player,ReliableKey key,ReadOnlySpan<byte> data) { }
 
     public void OnReliableDataProgress(NetworkRunner source, PlayerRef player, ReliableKey key, float progress) { }
+
+    private void OnDestroy()
+    {
+        if (callbackRunner != null)
+            callbackRunner.RemoveCallbacks(this);
+    }
 }
